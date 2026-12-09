@@ -24,7 +24,7 @@ jobs:
 
       - name: Install security tools
         run: |
-          pip install bandit safety pip-audit 2>/dev/null || pip install bandit safety
+          pip install bandit safety pip-audit pytest 2>/dev/null || pip install bandit safety pytest
 
       - name: Bandit — static code security analysis
         run: |
@@ -79,42 +79,13 @@ jobs:
           echo ".env check passed — no secrets in repo"
 
       - name: Check API key masking (never expose keys in responses)
-        run: |
-          python3 -c "
-          import re, glob, sys
-          issues = []
-          # Scan Python source for patterns that might return raw API keys in responses
-          for f in glob.glob('tooldns/**/*.py', recursive=True):
-              content = open(f).read()
-              # Flag if full key is returned in a JSON response dict (not just logged)
-              if re.search(r'['\''\"]\s*key\s*[''\"].*credentials\.credentials', content):
-                  issues.append(f'{f}: possible raw key exposure in response')
-          if issues:
-              print('API KEY EXPOSURE ISSUES:')
-              for i in issues: print(' ', i)
-              sys.exit(1)
-          print('API key masking check passed')
-          "
+        run: python3 scripts/security_checks.py apikey
 
       - name: Check for SQL injection risks
-        run: |
-          python3 -c "
-          import re, glob, sys
-          issues = []
-          for f in glob.glob('tooldns/**/*.py', recursive=True):
-              content = open(f).read()
-              # Flag f-string SQL queries (risk of injection)
-              matches = re.findall(r'f[\"\'](.*?SELECT.*?WHERE.*?)[\"\']\s*[,)]', content, re.IGNORECASE)
-              for m in matches:
-                  if '{' in m:
-                      issues.append(f'{f}: possible SQL injection: {m[:80]}')
-          if issues:
-              print('SQL INJECTION RISKS:')
-              for i in issues: print(' ', i)
-              # Warn only, don't fail (could be false positives)
-          else:
-              print('SQL injection check passed')
-          "
+        run: python3 scripts/security_checks.py sql
+
+      - name: Test security check script
+        run: python3 -m pytest tests/test_security_checks.py
 
       - name: Check CORS and auth middleware
         run: |
