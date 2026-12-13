@@ -1,4 +1,3 @@
-import py_compile
 import sys
 from pathlib import Path
 
@@ -39,9 +38,6 @@ def test_real_repo_passes():
     assert security_checks.check_api_key_masking(REPO) == []
 
 
-def test_script_compiles(tmp_path):
-    py_compile.compile(
-        str(REPO / "scripts" / "security_checks.py"),
-        cfile=str(tmp_path / "out.pyc"),
-        doraise=True,
-    )
+def test_bad_usage_returns_2():
+    assert security_checks.main([]) == 2
+    assert security_checks.main(["bogus"]) == 2
